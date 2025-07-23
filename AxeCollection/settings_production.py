@@ -30,9 +30,12 @@ ALLOWED_HOSTS = [
     'localhost',
     '127.0.0.1',
     '0.0.0.0',
-    # Add your production domain here
-    # 'yourdomain.com',
-    # 'www.yourdomain.com',
+    'django',  # For internal container communication
+    '192.168.1.2',  # Your Unraid server IP
+    '172.17.0.52',  # Docker internal IP
+    # Production domain
+    'yxor.pettersson-vik.se',
+    'www.yxor.pettersson-vik.se',
 ]
 
 # Security settings for production
@@ -43,10 +46,10 @@ SECURE_HSTS_SECONDS = 31536000  # 1 year
 SECURE_HSTS_INCLUDE_SUBDOMAINS = True
 SECURE_HSTS_PRELOAD = True
 
-# HTTPS settings (uncomment when you have HTTPS)
-# SECURE_SSL_REDIRECT = True
-# SESSION_COOKIE_SECURE = True
-# CSRF_COOKIE_SECURE = True
+# HTTPS settings for production domain
+SECURE_SSL_REDIRECT = True
+SESSION_COOKIE_SECURE = True
+CSRF_COOKIE_SECURE = True
 
 # Database configuration for production SQLite
 DATABASES = {
@@ -73,7 +76,7 @@ MEDIA_ROOT = BASE_DIR / 'media'
 # Static files configuration (no WhiteNoise for now - will be handled by web server in production)
 STATICFILES_STORAGE = 'django.contrib.staticfiles.storage.StaticFilesStorage'
 
-# Logging configuration
+# Logging configuration - only console for Docker/Unraid
 LOGGING = {
     'version': 1,
     'disable_existing_loggers': False,
@@ -88,12 +91,6 @@ LOGGING = {
         },
     },
     'handlers': {
-        'file': {
-            'level': 'INFO',
-            'class': 'logging.FileHandler',
-            'filename': BASE_DIR / 'logs' / 'django.log',
-            'formatter': 'verbose',
-        },
         'console': {
             'level': 'INFO',
             'class': 'logging.StreamHandler',
@@ -101,12 +98,12 @@ LOGGING = {
         },
     },
     'root': {
-        'handlers': ['console', 'file'],
+        'handlers': ['console'],
         'level': 'INFO',
     },
     'loggers': {
         'django': {
-            'handlers': ['console', 'file'],
+            'handlers': ['console'],
             'level': 'INFO',
             'propagate': False,
         },
@@ -125,11 +122,19 @@ CACHES = {
 SESSION_COOKIE_AGE = 30 * 24 * 60 * 60  # 30 days
 SESSION_EXPIRE_AT_BROWSER_CLOSE = False
 SESSION_COOKIE_HTTPONLY = True
-# SESSION_COOKIE_SECURE = True  # Uncomment when using HTTPS
+SESSION_COOKIE_SECURE = True  # HTTPS required
 
-# CSRF configuration
+# CSRF configuration for HTTPS production
 CSRF_COOKIE_HTTPONLY = True
-# CSRF_COOKIE_SECURE = True  # Uncomment when using HTTPS
+CSRF_COOKIE_SECURE = True  # HTTPS required
+CSRF_TRUSTED_ORIGINS = [
+    'https://yxor.pettersson-vik.se',
+    'https://www.yxor.pettersson-vik.se',
+    # Local development (for testing)
+    'http://localhost',
+    'http://127.0.0.1',
+    'http://192.168.1.2',  # Your Unraid server IP
+]
 
 # Password validation (same as development)
 AUTH_PASSWORD_VALIDATORS = [
@@ -154,6 +159,11 @@ AUTH_PASSWORD_VALIDATORS = [
 LOGIN_URL = '/login/'
 LOGIN_REDIRECT_URL = '/'
 LOGOUT_REDIRECT_URL = '/'
+
+# File upload settings for large backup files
+DATA_UPLOAD_MAX_MEMORY_SIZE = 2 * 1024 * 1024 * 1024  # 2GB
+FILE_UPLOAD_MAX_MEMORY_SIZE = 2 * 1024 * 1024 * 1024  # 2GB
+FILE_UPLOAD_TEMP_DIR = None  # Use system temp directory
 
 # Create necessary directories
 os.makedirs(BASE_DIR / 'data', exist_ok=True)
