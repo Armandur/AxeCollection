@@ -4,9 +4,11 @@ from django.views.decorators.http import require_POST
 from django.contrib.auth.decorators import login_required
 from .models import Contact, Transaction
 from .forms import ContactForm
+from .decorators import public_if_enabled
 from django.db.models import Sum
 
 
+@public_if_enabled("contacts")
 def contact_list(request):
     sort = request.GET.get("sort")
     contacts = list(Contact.objects.all())
@@ -36,6 +38,7 @@ def contact_list(request):
     return render(request, "axes/contact_list.html", context)
 
 
+@public_if_enabled("contacts", "prices")
 def contact_detail(request, pk):
     contact = get_object_or_404(Contact, pk=pk)
     transactions = (

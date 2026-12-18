@@ -74,6 +74,10 @@ class ViewsTestCase(TestCase):
 
 
 class SearchViewsTest(ViewsTestCase):
+    def setUp(self):
+        super().setUp()
+        self.client.login(username="testuser", password="testpass123")
+
     def test_search_contacts_empty_query(self):
         """Testa sökning efter kontakter med tom query"""
         response = self.client.get("/api/search/contacts/", {"q": ""})

@@ -377,6 +377,10 @@ class ManufacturerDeleteViewTest(ViewsManufacturerTestCase):
 
 
 class ManufacturerAJAXViewsTest(ViewsManufacturerTestCase):
+    def setUp(self):
+        super().setUp()
+        self.client.login(username="testuser", password="testpass123")
+
     def test_edit_manufacturer_information(self):
         """Testa AJAX-redigering av tillverkarinformation"""
         data = {"information": "Updated information via AJAX"}
@@ -666,6 +670,10 @@ class MoveManufacturerImagesTest(ViewsManufacturerTestCase):
 
 
 class ManufacturerImageAJAXViewsTest(ViewsManufacturerTestCase):
+    def setUp(self):
+        super().setUp()
+        self.client.login(username="testuser", password="testpass123")
+
     @unittest.skip("Filuppladdning fungerar inte med Django test client")
     def test_add_manufacturer_image_valid_data(self):
         """Testa att lägga till tillverkarbild med giltig data"""
@@ -767,6 +775,10 @@ class ManufacturerImageAJAXViewsTest(ViewsManufacturerTestCase):
 
 
 class ManufacturerLinkAJAXViewsTest(ViewsManufacturerTestCase):
+    def setUp(self):
+        super().setUp()
+        self.client.login(username="testuser", password="testpass123")
+
     def test_add_manufacturer_link_valid_data(self):
         """Testa att lägga till tillverkarlänk med giltig data"""
         data = {

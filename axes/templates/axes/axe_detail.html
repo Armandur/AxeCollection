@@ -882,6 +882,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 const formData = new FormData(addTransactionForm);
                 fetch(`/api/transaction/${editingTransactionId}/update/`, {
                     method: 'POST',
+                    headers: { 'X-CSRFToken': '{{ csrf_token }}' },
                     body: formData
                 })
                 .then(response => response.json())
@@ -937,7 +938,8 @@ document.addEventListener('DOMContentLoaded', function() {
     confirmDeleteTransactionBtn.addEventListener('click', function() {
         if (currentTransactionId) {
             fetch(`/api/transaction/${currentTransactionId}/delete/`, {
-                method: 'POST'
+                method: 'POST',
+                headers: { 'X-CSRFToken': '{{ csrf_token }}' }
             })
             .then(response => response.json())
             .then(data => {

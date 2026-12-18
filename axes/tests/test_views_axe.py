@@ -1021,8 +1021,7 @@ class UnlinkedImagesAJAXTest(ViewsAxeTestCase):
         response = self.client.post(
             "/okopplade-bilder/ta-bort/", {"filename": "test.jpg", "type": "axe"}
         )
-        # Denna endpoint kanske inte kräver inloggning, så vi testar bara att den fungerar
-        self.assertIn(response.status_code, [200, 302, 404])
+        self.assertEqual(response.status_code, 401)
 
     def test_delete_unlinked_image_with_login(self):
         """Testa att ta bort okopplad bild med inloggning"""
@@ -1039,8 +1038,7 @@ class UnlinkedImagesAJAXTest(ViewsAxeTestCase):
     def test_download_unlinked_images_requires_login(self):
         """Testa att ladda ner okopplade bilder kräver inloggning"""
         response = self.client.post("/okopplade-bilder/ladda-ner/")
-        # Denna endpoint kanske inte kräver inloggning, så vi testar bara att den fungerar
-        self.assertIn(response.status_code, [200, 302, 404])
+        self.assertEqual(response.status_code, 401)
 
     def test_download_unlinked_images_with_login(self):
         """Testa att ladda ner okopplade bilder med inloggning"""
@@ -1062,6 +1060,10 @@ class UnlinkedImagesAJAXTest(ViewsAxeTestCase):
 
 
 class LatestAxeInfoTest(ViewsAxeTestCase):
+    def setUp(self):
+        super().setUp()
+        self.client.login(username="testuser", password="testpass123")
+
     def test_get_latest_axe_info(self):
         """Testa att hämta information om senaste yxan"""
         response = self.client.get("/yxor/senaste/info/")
@@ -1087,7 +1089,8 @@ class DeleteLatestAxeTest(ViewsAxeTestCase):
     def test_delete_latest_axe_requires_login(self):
         """Testa att ta bort senaste yxan kräver inloggning"""
         response = self.client.post("/yxor/senaste/ta-bort/")
-        self.assertEqual(response.status_code, 302)  # Redirect till login
+        self.assertEqual(response.status_code, 401)
+        self.assertTrue(Axe.objects.filter(pk=self.axe.pk).exists())
 
     def test_delete_latest_axe_with_login(self):
         """Testa att ta bort senaste yxan med inloggning"""

@@ -1207,6 +1207,7 @@ function saveComment() {
         method: 'POST',
         headers: {
             'Content-Type': 'application/json',
+            'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value,
         },
         body: JSON.stringify({
             information: comment
@@ -1334,7 +1335,10 @@ function saveName() {
     saveBtn.disabled = true;
     fetch('{% url "edit_manufacturer_information" manufacturer.id %}'.replace('redigera-information', 'redigera-namn'), {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+        },
         body: JSON.stringify({ name: newName })
     })
     .then(response => response.json())

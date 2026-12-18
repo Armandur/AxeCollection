@@ -2,8 +2,8 @@ from django.shortcuts import render, get_object_or_404, redirect
 from django.http import JsonResponse, HttpResponse
 from django.urls import reverse
 from django.views.decorators.http import require_http_methods
-from django.views.decorators.csrf import csrf_exempt
 from django.contrib.auth.decorators import login_required
+from .decorators import ajax_login_required
 from django.utils import timezone
 from django.contrib import messages
 from .models import (
@@ -685,7 +685,7 @@ def manufacturer_detail(request, pk):
     return render(request, "axes/manufacturer_detail.html", context)
 
 
-@csrf_exempt
+@ajax_login_required
 @require_http_methods(["POST"])
 def edit_manufacturer_information(request, pk):
     """AJAX-vy för att redigera tillverkarinformation"""
@@ -725,7 +725,7 @@ def edit_manufacturer_information(request, pk):
         )
 
 
-@csrf_exempt
+@ajax_login_required
 @require_http_methods(["POST"])
 def edit_manufacturer_name(request, pk):
     """AJAX-vy för att redigera tillverkarnamn"""
@@ -755,6 +755,7 @@ def edit_manufacturer_name(request, pk):
         )
 
 
+@ajax_login_required
 @require_http_methods(["POST"])
 def edit_manufacturer_image(request, image_id):
     """Redigera tillverkarbild via AJAX"""
@@ -781,6 +782,7 @@ def edit_manufacturer_image(request, image_id):
         return JsonResponse({"success": False, "error": str(e)}, status=500)
 
 
+@ajax_login_required
 @require_http_methods(["POST"])
 def delete_manufacturer_image(request, image_id):
     """Ta bort tillverkarbild via AJAX"""
@@ -797,6 +799,7 @@ def delete_manufacturer_image(request, image_id):
         return JsonResponse({"success": False, "error": str(e)}, status=500)
 
 
+@ajax_login_required
 @require_http_methods(["POST"])
 def bulk_delete_manufacturer_images(request):
     """Ta bort flera tillverkarbilder via AJAX i en transaktion"""
@@ -825,6 +828,7 @@ def bulk_delete_manufacturer_images(request):
         return JsonResponse({"success": False, "error": str(e)}, status=500)
 
 
+@ajax_login_required
 @require_http_methods(["POST"])
 def bulk_move_manufacturer_images_to_unlinked(request):
     """Flyttar flera tillverkarbilder till okopplade bilder via AJAX i en transaktion"""
@@ -870,6 +874,7 @@ def bulk_move_manufacturer_images_to_unlinked(request):
         return JsonResponse({"success": False, "error": str(e)}, status=500)
 
 
+@ajax_login_required
 @require_http_methods(["POST"])
 def bulk_download_manufacturer_images(request):
     """Ladda ner valda tillverkarbilder som ZIP-fil"""
@@ -913,6 +918,7 @@ def bulk_download_manufacturer_images(request):
         return JsonResponse({"success": False, "error": str(e)}, status=500)
 
 
+@ajax_login_required
 @require_http_methods(["POST"])
 def add_manufacturer_image(request):
     """Lägg till ny tillverkarbild via AJAX"""
@@ -950,6 +956,7 @@ def add_manufacturer_image(request):
         return JsonResponse({"success": False, "error": str(e)}, status=500)
 
 
+@ajax_login_required
 @require_http_methods(["POST"])
 def reorder_manufacturer_images(request):
     """Ändra ordning på tillverkarbilder via AJAX"""
@@ -988,6 +995,7 @@ def reorder_manufacturer_images(request):
         return JsonResponse({"success": False, "error": str(e)}, status=500)
 
 
+@ajax_login_required
 @require_http_methods(["POST"])
 def edit_manufacturer_link(request, link_id):
     """Redigera tillverkarlänk via AJAX"""
@@ -1018,6 +1026,7 @@ def edit_manufacturer_link(request, link_id):
         return JsonResponse({"success": False, "error": str(e)}, status=500)
 
 
+@ajax_login_required
 @require_http_methods(["POST"])
 def delete_manufacturer_link(request, link_id):
     """Ta bort tillverkarlänk via AJAX"""
@@ -1223,6 +1232,7 @@ def delete_manufacturer(request, pk):
         return JsonResponse({"success": False, "error": str(e)})
 
 
+@ajax_login_required
 @require_http_methods(["GET"])
 def get_manufacturers_for_dropdown(request):
     """Hämta tillverkare för dropdown-menyn (exkluderar den som ska tas bort)"""
@@ -1288,6 +1298,7 @@ def get_manufacturers_for_dropdown(request):
     return JsonResponse({"manufacturers": results})
 
 
+@ajax_login_required
 @require_http_methods(["GET"])
 def check_manufacturer_name(request):
     """Kontrollera om ett tillverkarnamn redan finns"""
@@ -1376,6 +1387,7 @@ def _move_manufacturer_image_queryset_to_unlinked(manufacturer, images_queryset)
     return moved_count, error_count
 
 
+@ajax_login_required
 @require_http_methods(["POST"])
 def add_manufacturer_link(request):
     """Lägg till ny tillverkarlänk via AJAX"""
@@ -1436,6 +1448,7 @@ def add_manufacturer_link(request):
         return JsonResponse({"success": False, "error": str(e)}, status=500)
 
 
+@ajax_login_required
 @require_http_methods(["POST"])
 def reorder_manufacturer_links(request):
     """Spara ny ordning för tillverkarlänkar"""

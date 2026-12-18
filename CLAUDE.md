@@ -52,8 +52,9 @@ axes/                       # enda appen (stor)
   admin.py
   apps.py                  # aktiverar SQLite WAL
   context_processors.py    # publika inställningar globalt i templates
+  decorators.py            # ajax_login_required (401 JSON), public_if_enabled (Settings-flaggor)
   templatetags/axe_filters.py   # custom template-filter, laddas via {% load axe_filters %}
-  utils/                   # currency_converter, ebay_parser, tradera_parser
+  utils/                   # currency_converter, ebay_parser, tradera_parser, safe_paths
   management/commands/     # ~25 kommandon (testdata, backup/restore, csv, reset)
   templates/axes/          # DTL-templates (flera >2000 rader)
   static/js/               # measurement_templates.js, stamp_crop_canvas.js, stamp_search.js
@@ -106,7 +107,9 @@ Management-kommandon av intresse: `generate_test_data`, `reset_to_test_data`,
 - Platta ut nästlade listor i Python innan de skickas till templates.
 - AJAX-flöden med debouncing, felhantering och feedback; Bootstrap Modal API
   i stället för browser-dialoger. Mobil-först, verifiera desktop + mobil.
-- `@login_required` på skyddade vyer; känsliga uppgifter (kontakter, priser,
+- `@login_required` på skyddade vyer (`@ajax_login_required` för JSON/AJAX-vyer, ger 401);
+  `axes/tests/test_access_control.py` kräver att nya routes är skyddade om de inte
+  står i PUBLIC_VIEWS; känsliga uppgifter (kontakter, priser,
   plattformar) döljs för icke-inloggade via `Settings` + context processor.
 - Exportera data innan större modelländringar; migrations för alla DB-ändringar.
 

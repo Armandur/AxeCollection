@@ -136,7 +136,8 @@ class ViewIntegrationTest(TestCase):
         response = self.client.get(reverse("global_search"), {"q": "test"})
         self.assertEqual(response.status_code, 200)
 
-        # Test AJAX-sökning för kontakter
+        # Test AJAX-sökning för kontakter (kräver inloggning)
+        self.client.login(username="testuser", password="testpass123")
         response = self.client.get(reverse("search_contacts"), {"q": "test"})
         self.assertEqual(response.status_code, 200)
 
@@ -217,6 +218,7 @@ class ViewErrorHandlingTest(TestCase):
         self.assertEqual(response.status_code, 404)
 
         # Test icke-existerande kontakt
+        self.client.login(username="testuser", password="testpass123")
         response = self.client.get(reverse("contact_detail", args=[99999]))
         self.assertEqual(response.status_code, 404)
 

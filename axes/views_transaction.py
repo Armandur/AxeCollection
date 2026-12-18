@@ -1,9 +1,8 @@
 from django.shortcuts import render
 from django.http import JsonResponse, Http404
 from django.db.models import Sum
-from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_http_methods
-from django.contrib.auth.decorators import login_required
+from .decorators import ajax_login_required
 from .models import Transaction, Contact, Platform
 
 
@@ -78,6 +77,7 @@ def transaction_list(request):
     return render(request, "axes/transaction_list.html", context)
 
 
+@ajax_login_required
 def api_transaction_detail(request, pk):
     """Returnerar JSON-data för en enskild transaktion (för AJAX-redigering)"""
     try:
@@ -113,7 +113,7 @@ def api_transaction_detail(request, pk):
     return JsonResponse(data)
 
 
-@csrf_exempt
+@ajax_login_required
 @require_http_methods(["POST"])
 def api_transaction_update(request, pk):
     """Uppdatera en transaktion via AJAX (POST)."""
@@ -203,8 +203,7 @@ def api_transaction_update(request, pk):
     return JsonResponse({"success": True})
 
 
-@csrf_exempt
-@login_required
+@ajax_login_required
 @require_http_methods(["POST"])
 def api_transaction_delete(request, pk):
     """Ta bort en transaktion via AJAX (POST)."""

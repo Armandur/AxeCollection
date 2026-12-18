@@ -16,10 +16,12 @@ from django.utils import timezone
 from django.views.decorators.http import require_http_methods
 from .models import MeasurementTemplate
 from django.contrib.auth.decorators import login_required
+from .decorators import ajax_login_required
 
 # Create your views here.
 
 
+@ajax_login_required
 def search_contacts(request):
     """AJAX-endpoint för att söka efter kontakter"""
     query = request.GET.get("q", "").strip()
@@ -39,6 +41,7 @@ def search_contacts(request):
     return JsonResponse({"results": results})
 
 
+@ajax_login_required
 def search_platforms(request):
     """AJAX-endpoint för att söka efter plattformar"""
     query = request.GET.get("q", "").strip()

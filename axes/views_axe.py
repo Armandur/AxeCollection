@@ -1,6 +1,7 @@
 from django.shortcuts import render, get_object_or_404, redirect
 from django.urls import reverse
 from django.contrib.auth.decorators import login_required
+from .decorators import ajax_login_required
 from .models import (
     Axe,
     AxeImage,
@@ -25,6 +26,7 @@ from .models import (
 )
 from .forms import AxeForm, MeasurementForm, TransactionForm
 from .services.comments import build_comment_tree
+from .utils.safe_paths import resolve_file_in_dir
 from django.db.models import Sum, Count, Max
 from django.utils import timezone
 from django.core.files.base import ContentFile
@@ -1842,6 +1844,7 @@ def statistics_dashboard(request):
     return render(request, "axes/statistics_dashboard.html", context)
 
 
+@ajax_login_required
 @require_http_methods(["GET"])
 def get_latest_axe_info(request):
     """Hämta information om den senaste yxan för att visa i modalen"""
@@ -1885,6 +1888,7 @@ def get_latest_axe_info(request):
         )
 
 
+@ajax_login_required
 @require_http_methods(["POST"])
 def delete_latest_axe(request):
     """Ta bort en yxa med valfria kopplade data"""
@@ -2140,6 +2144,7 @@ def unlinked_images_view(request):
     return render(request, "axes/unlinked_images.html", context)
 
 
+@ajax_login_required
 @require_POST
 def delete_unlinked_image(request):
     """Ta bort en okopplad bild (både original och .webp-version)"""
@@ -2155,9 +2160,12 @@ def delete_unlinked_image(request):
         else:
             folder = "axes"
 
-        file_path = os.path.join(
-            settings.MEDIA_ROOT, "unlinked_images", folder, filename
-        )
+        folder_path = os.path.join(settings.MEDIA_ROOT, "unlinked_images", folder)
+        file_path = resolve_file_in_dir(folder_path, filename)
+        if file_path is None:
+            return JsonResponse(
+                {"success": False, "error": "Ogiltigt filnamn"}, status=400
+            )
 
         if os.path.exists(file_path):
             # Ta bort originalfilen
@@ -2165,13 +2173,8 @@ def delete_unlinked_image(request):
 
             # Ta bort även .webp-versionen om den finns
             name_without_ext = os.path.splitext(filename)[0]
-            webp_path = os.path.join(
-                settings.MEDIA_ROOT,
-                "unlinked_images",
-                folder,
-                f"{name_without_ext}.webp",
-            )
-            if os.path.exists(webp_path):
+            webp_path = resolve_file_in_dir(folder_path, f"{name_without_ext}.webp")
+            if webp_path and os.path.exists(webp_path):
                 os.remove(webp_path)
 
             return JsonResponse({"success": True})
@@ -2182,6 +2185,7 @@ def delete_unlinked_image(request):
         return JsonResponse({"success": False, "error": str(e)})
 
 
+@ajax_login_required
 @require_POST
 def download_unlinked_images(request):
     """Ladda ner valda eller alla okopplade bilder som ZIP-fil"""
@@ -2203,6 +2207,15 @@ def download_unlinked_images(request):
             "selected_types"
         )  # 'axe' eller 'manufacturer'
 
+        # Avvisa hela anropet om något filnamn inte är ett rent basnamn
+        if any(
+            resolve_file_in_dir(unlinked_base_folder, name) is None
+            for name in selected_files
+        ):
+            return JsonResponse(
+                {"success": False, "error": "Ogiltigt filnamn"}, status=400
+            )
+
         # Skapa temporär ZIP-fil
         with tempfile.NamedTemporaryFile(delete=False, suffix=".zip") as tmp_file:
             with zipfile.ZipFile(tmp_file.name, "w") as zipf:
@@ -2216,11 +2229,13 @@ def download_unlinked_images(request):
                             else:
                                 folder = "axes"
 
-                            file_path = os.path.join(
-                                unlinked_base_folder, folder, filename
+                            file_path = resolve_file_in_dir(
+                                os.path.join(unlinked_base_folder, folder), filename
                             )
-                            if os.path.exists(file_path) and not filename.endswith(
-                                ".webp"
+                            if (
+                                file_path
+                                and os.path.exists(file_path)
+                                and not filename.endswith(".webp")
                             ):
                                 # Lägg till i ZIP med mappstruktur
                                 arcname = os.path.join(folder, filename)
@@ -2229,9 +2244,14 @@ def download_unlinked_images(request):
                     # Ladda ner alla filer (fallback för GET-requests)
                     for root, dirs, files in os.walk(unlinked_base_folder):
                         for file in files:
+                            file_path = os.path.join(root, file)
+                            # Hoppa över symlänkar som pekar utanför mappen
+                            if os.path.realpath(file_path) != os.path.join(
+                                os.path.realpath(root), file
+                            ):
+                                continue
                             # Exkludera .webp-filer från ZIP-nedladdning
                             if not file.endswith(".webp"):
-                                file_path = os.path.join(root, file)
                                 arcname = os.path.relpath(
                                     file_path, unlinked_base_folder
                                 )
@@ -2258,6 +2278,7 @@ def download_unlinked_images(request):
         return JsonResponse({"success": False, "error": str(e)})
 
 
+@ajax_login_required
 @require_POST
 def bulk_move_axe_images_to_unlinked(request):
     """Flyttar flera yxbilder till okopplade bilder via AJAX i en transaktion"""
@@ -2293,6 +2314,7 @@ def bulk_move_axe_images_to_unlinked(request):
         return JsonResponse({"success": False, "error": str(e)}, status=500)
 
 
+@ajax_login_required
 @require_POST
 def bulk_download_axe_images(request):
     """Ladda ner valda yxbilder som ZIP-fil"""

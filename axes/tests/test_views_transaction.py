@@ -142,6 +142,10 @@ class TransactionListViewTest(ViewsTransactionTestCase):
 
 
 class ApiTransactionDetailViewTest(ViewsTransactionTestCase):
+    def setUp(self):
+        super().setUp()
+        self.client.login(username="testuser", password="testpass123")
+
     def test_api_transaction_detail_valid_id(self):
         """Testa API för transaktionsdetaljer med giltigt ID"""
         response = self.client.get(f"/api/transaction/{self.buy_transaction.id}/")
@@ -192,12 +196,13 @@ class ApiTransactionDetailViewTest(ViewsTransactionTestCase):
 class ApiTransactionUpdateViewTest(ViewsTransactionTestCase):
     def test_api_transaction_update_requires_login(self):
         """Testa att uppdatera transaktion kräver inloggning"""
-        # api_transaction_update har inte @login_required, så den ska inte kräva inloggning
         data = {"price": "120.00", "shipping_cost": "15.00"}
         response = self.client.post(
             f"/api/transaction/{self.buy_transaction.id}/update/", data
         )
-        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.status_code, 401)
+        self.buy_transaction.refresh_from_db()
+        self.assertEqual(self.buy_transaction.price, 100)
 
     def test_api_transaction_update_invalid_id(self):
         """Testa uppdatera transaktion med ogiltigt ID"""
@@ -369,7 +374,8 @@ class ApiTransactionDeleteViewTest(ViewsTransactionTestCase):
         response = self.client.post(
             f"/api/transaction/{self.buy_transaction.id}/delete/"
         )
-        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response.status_code, 401)
+        self.assertTrue(Transaction.objects.filter(pk=self.buy_transaction.id).exists())
 
     def test_api_transaction_delete_valid_id(self):
         """Testa ta bort transaktion med giltigt ID"""
