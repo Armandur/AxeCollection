@@ -20,6 +20,30 @@ Uppladdning av backupfiler via webbgränssnittet fungerar inte för stora filer.
 
 ---
 
+## [P3][todo] [axecollection] Kasta gamla svar i snabbsöket
+
+Sökningen kastar inte gamla svar. Ett sent svar kan skriva över ett nyare. Lägg till en räknare och avbryt förra anropet med AbortController. Mönstret står i ~/.claude/skills/nytt-projekt/monster.md, avsnitt Sökning med asynkrona resultat.
+
+Avvikelse från standarden, hittad i utredningen agentverkstad TASK-3796 (doc 01M7Z3CK). Beslutad i beslutsvyn monster-standard 2026-11-21.
+
+- ID: `01M7Z4JF9V6PQ9TYTQQTHZHKDT`
+- Type: bug
+- Actor: ai:claude-opus-5-5
+
+---
+
+## [P3][todo] [axecollection] Säkerhetskopiera databasen med backup-API i stället för cp
+
+backup.sh:18 gör cp och axes/management/commands/backup_database.py:147 gör shutil.copy2 på en WAL-databas. Kopian kan missa det som ligger i WAL-filen. Använd sqlite3 .backup eller backup-API:t, och kör integrity_check på kopian. Mönstret står i ~/.claude/skills/nytt-projekt/monster.md, avsnitt SQLite: pragman och backup.
+
+Avvikelse från standarden, hittad i utredningen agentverkstad TASK-3796 (doc 01M7Z3CK). Beslutad i beslutsvyn monster-standard 2026-11-21.
+
+- ID: `01M7Z4JF9KQ8ESVJY1ZBYN3TSM`
+- Type: bug
+- Actor: ai:claude-opus-5-5
+
+---
+
 ## [P3][todo] [axecollection] Snabbare lösenordshashning i testsviten, och städa skräpfilerna den lämnar
 
 Två fynd från utrullningen av pytest-xdist 2026-08-16 (infra TASK-1219). Samlade i en task eftersom båda rör hur testsviten körs.
