@@ -341,3 +341,52 @@ class KontrollenArIVynTest(PublikaFlaggorBas):
         url = reverse("manufacturer_detail", args=[self.tillverkare.pk])
         self.assertEqual(self.kontext(url)["unique_contacts"], set())
         self.assertEqual(len(self.kontext(url, inloggad=True)["unique_contacts"]), 1)
+
+
+class KontaktvyerBlandadeFlaggorTest(PublikaFlaggorBas):
+    """Kontakter på, men priser och/eller plattformar av (TASK-4926 försök 2)."""
+
+    def test_kontaktlistan_utan_prisflagga_har_inga_belopp_eller_ekonomikolumn(self):
+        self.satt_flaggor(contacts=True, prices=False, platforms=False)
+        body = self.hamta(reverse("contact_list"))
+        self.assertIn("KONTAKTSPION", body)
+        self.assertNotIn("Ekonomi", body)
+        self.assertNotIn("prices", self.funna_typer(body))
+        self.assertNotIn("2558", body)
+
+    def test_kontaktlistan_med_prisflagga_visar_ekonomi(self):
+        self.satt_flaggor(contacts=True, prices=True, platforms=False)
+        body = self.hamta(reverse("contact_list"))
+        self.assertIn("Ekonomi", body)
+        self.assertIn("prices", self.funna_typer(body))
+
+    def test_kontaktlistan_inloggad_ser_ekonomi_med_flaggor_av(self):
+        self.satt_flaggor()
+        body = self.hamta(reverse("contact_list"), inloggad=True)
+        self.assertIn("Ekonomi", body)
+        self.assertIn("prices", self.funna_typer(body))
+
+    def test_kontaktdetaljen_utan_plattformsflagga_ar_lika_oavsett_plattform(self):
+        self.satt_flaggor(contacts=True, prices=True, platforms=False)
+        make_transaction(
+            self.axe,
+            type="KÖP",
+            price=Decimal("100"),
+            contact=self.kontakt,
+            platform=None,
+        )
+        body = self.hamta(reverse("contact_detail", args=[self.kontakt.pk]))
+        self.assertNotIn("PLATTFORMSPION", body)
+        self.assertEqual(body.count("***"), 3)
+
+    def test_kontaktdetaljen_med_plattformsflagga_visar_plattform(self):
+        self.satt_flaggor(contacts=True, prices=True, platforms=True)
+        body = self.hamta(reverse("contact_detail", args=[self.kontakt.pk]))
+        self.assertIn("PLATTFORMSPION", body)
+
+    def test_kontaktdetaljen_inloggad_ser_plattform_med_flaggor_av(self):
+        self.satt_flaggor()
+        body = self.hamta(
+            reverse("contact_detail", args=[self.kontakt.pk]), inloggad=True
+        )
+        self.assertIn("PLATTFORMSPION", body)

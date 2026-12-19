@@ -5,6 +5,7 @@ from django.contrib.auth.decorators import login_required
 from .models import Contact, Transaction
 from .forms import ContactForm
 from .decorators import public_if_enabled
+from .visibility import visible_kinds
 from django.db.models import Sum
 
 
@@ -34,6 +35,7 @@ def contact_list(request):
         "total_transactions": total_transactions_count,
         "total_naj_members": total_naj_members,
         "sort": sort,
+        "show_prices": visible_kinds(request).prices,
     }
     return render(request, "axes/contact_list.html", context)
 
@@ -65,6 +67,7 @@ def contact_detail(request, pk):
         "unique_axes": unique_axes,
         "buy_count": buy_transactions.count(),
         "sale_count": sale_transactions.count(),
+        "show_platforms": visible_kinds(request).platforms,
     }
     return render(request, "axes/contact_detail.html", context)
 

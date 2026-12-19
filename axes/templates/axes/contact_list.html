@@ -49,7 +49,7 @@
                 <th>Land</th>
                 <th>NAJ</th>
                 <th>Köp / Sälj</th>
-                <th>Ekonomi</th>
+                {% if show_prices %}<th>Ekonomi</th>{% endif %}
                 <th class="datatable-date">Senaste transaktion</th>
             </tr>
         </thead>
@@ -101,6 +101,7 @@
                 <td data-order="{{ contact.total_transactions }}">
                     <span class="text-danger">{{ contact.buy_count }}</span> / <span class="text-success">{{ contact.sale_count }}</span>
                 </td>
+                {% if show_prices %}
                 <td data-order="{{ contact.net_value }}">
                     <span class="text-danger">{{ contact.total_buy_value|format_decimal }} kr</span>
                     {% if contact.total_buy_shipping > 0 %}
@@ -116,6 +117,7 @@
                         {{ contact.net_value|format_decimal }} kr
                     </span>
                 </td>
+                {% endif %}
                 <td data-order="{{ contact.latest_transaction_date|date:'Y-m-d'|default_if_none:'' }}">
                     {% if contact.latest_transaction_date %}
                         {{ contact.latest_transaction_date|date:'Y-m-d' }}
