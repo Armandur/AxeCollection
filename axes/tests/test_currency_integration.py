@@ -354,9 +354,7 @@ class CurrencyParserTestCase(TestCase):
                     <span class="mbg-nw">SellerName123</span>
                 </body>
             </html>
-            """.encode(
-                "utf-8"
-            )
+            """.encode("utf-8")
             mock_response.raise_for_status.return_value = None
 
             mock_session_instance = MagicMock()
@@ -394,9 +392,7 @@ class CurrencyParserTestCase(TestCase):
                     <span class="seller-name">SellerName123</span>
                 </body>
             </html>
-            """.encode(
-                "utf-8"
-            )
+            """.encode("utf-8")
             mock_response.raise_for_status.return_value = None
 
             mock_session_instance = MagicMock()
