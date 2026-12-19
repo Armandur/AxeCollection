@@ -473,7 +473,8 @@
 })();
 </script>
 
-<!-- Modal för att lägga till/redigera transaktion (alltid i DOM) -->
+{% if user.is_authenticated %}
+<!-- Modal för att lägga till/redigera transaktion. Bara för inloggade. -->
 <div class="modal fade" id="addTransactionModal" tabindex="-1" aria-labelledby="addTransactionModalLabel" aria-hidden="true">
   <div class="modal-dialog">
     <div class="modal-content">
@@ -623,6 +624,7 @@
     </div>
   </div>
 </div>
+{% endif %}
 
 {% include "axes/_comment_section.html" %}
 {% endblock %}

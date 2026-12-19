@@ -1,6 +1,7 @@
 from django.shortcuts import render, get_object_or_404, redirect
 from django.urls import reverse
 from django.contrib.auth.decorators import login_required
+from django.contrib.auth.views import redirect_to_login
 from .decorators import ajax_login_required
 from .visibility import redact_transactions, visible_kinds
 from .models import (
@@ -425,6 +426,11 @@ def _visible_comment_count(is_staff):
 def axe_detail(request, pk):
     from django.db.models import Prefetch
 
+    # Vyn är publik för GET, men POST skapar transaktion, kontakt och
+    # plattform och kräver inloggning. Kontrollen står före all annan logik.
+    if request.method == "POST" and not request.user.is_authenticated:
+        return redirect_to_login(request.get_full_path())
+
     axe = get_object_or_404(
         Axe.objects.select_related("manufacturer")
         .prefetch_related(
@@ -526,7 +532,8 @@ def axe_detail(request, pk):
             transaction.save()
             return redirect("axe_detail", pk=axe.pk)
     else:
-        transaction_form = TransactionForm()
+        # Formuläret hör bara till inloggade, mallen visar inte modalen annars.
+        transaction_form = TransactionForm() if request.user.is_authenticated else None
 
     # Hämta alla StampImage för denna yxa och skapa kort för varje
     stamp_images = (

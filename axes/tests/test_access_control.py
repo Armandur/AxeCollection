@@ -12,18 +12,20 @@ import tempfile
 import zipfile
 from decimal import Decimal
 
+from django.apps import apps
 from django.contrib.auth.models import User
 from django.test import Client, TestCase, override_settings
 from django.urls import get_resolver, reverse
 from django.urls.resolvers import RoutePattern, URLPattern, URLResolver
 from django.utils import timezone
 
-from axes.models import Settings, Transaction
+from axes.models import Contact, Platform, Settings, Transaction
 from axes.tests.factories import (
     make_axe,
     make_contact,
     make_manufacturer,
     make_platform,
+    make_stamp,
     make_transaction,
 )
 
@@ -62,6 +64,17 @@ PUBLIC_VIEWS = {
     # Styrs av Settings-flaggor, se FlaggstyrdaVyerTest
     "views_contact.contact_list",
     "views_contact.contact_detail",
+}
+
+# Publika routes som med avsikt tar emot POST från anonyma. Inloggning och
+# utloggning sköts av Djangos auth-vyer, kommentarerna modereras. Alla andra
+# publika routes får inte skriva något vid anonym POST (TASK-4929).
+PUBLIKA_POST_TILLATNA = {
+    "views.view",
+    "views_comment.submit_axe_comment",
+    "views_comment.submit_manufacturer_comment",
+    "views_comment.submit_stamp_comment",
+    "views_comment.submit_axe_image_comment",
 }
 
 # Vyer som säkerhetsfixen skyddade. Provet kräver att de inte är publika.
@@ -532,3 +545,95 @@ class FlaggstyrdaVyerTest(TestCase):
         self.client.force_login(self.user)
         r = self.client.get(reverse("search_contacts"), {"q": "Hemlig"})
         self.assertEqual(r.json()["results"][0]["name"], "Hemlig Kontakt")
+
+
+def _radantal():
+    """Antal rader per modell i appen. Frågar katalogen, ingen namnlista."""
+    return {
+        m.__name__: m.objects.count() for m in apps.get_app_config("axes").get_models()
+    }
+
+
+class PubliktPostTest(TestCase):
+    """TASK-4929: anonym POST mot en publik route skriver inget i databasen."""
+
+    def setUp(self):
+        self.user = User.objects.create_user("admin", password="pw")
+        # Singletonen skapas vid första läsningen, inte av POST:en
+        Settings.get_settings()
+        # pk 1 matchar _concrete_url, annars svarar routerna 404 före skrivlogiken
+        self.tillverkare = make_manufacturer(pk=1)
+        self.axe = make_axe(manufacturer=self.tillverkare, pk=1)
+        make_stamp(manufacturer=self.tillverkare, pk=1)
+        self.url = reverse("axe_detail", args=[self.axe.pk])
+        self.post = {
+            "form_id": "addTransactionForm",
+            "transaction_date": "2024-05-01",
+            "price": "150.00",
+            "shipping_cost": "15.00",
+            "comment": "Angrepp",
+            "contact_name": "Angripare",
+            "contact_email": "angripare@example.com",
+            "platform_search": "Angriparplattform",
+        }
+
+    def test_tillatna_lista_ar_publika_routes(self):
+        self.assertEqual(PUBLIKA_POST_TILLATNA - PUBLIC_VIEWS, set())
+
+    def test_anonym_post_mot_publika_routes_skriver_inget(self):
+        testade = set()
+        for route, key in _all_routes():
+            if key not in PUBLIC_VIEWS or key in PUBLIKA_POST_TILLATNA:
+                continue
+            url = _concrete_url(route)
+            fore = _radantal()
+            response = self.client.post(url, self.post)
+            self.assertLess(response.status_code, 500, f"POST {url} ({key})")
+            efter = _radantal()
+            andrade = {n: (fore[n], efter[n]) for n in fore if fore[n] != efter[n]}
+            self.assertEqual(andrade, {}, f"POST {url} ({key}) skrev data")
+            testade.add(key)
+        # axe_detail är den vy som läckte, den ska ingå i prövningen
+        self.assertIn("views_axe.axe_detail", testade)
+
+    def test_anonym_post_mot_axe_detail_omdirigerar_till_inloggning(self):
+        response = self.client.post(self.url, self.post)
+        self.assertEqual(response.status_code, 302)
+        self.assertTrue(response["Location"].startswith("/login/"))
+        self.assertEqual(Transaction.objects.count(), 0)
+        self.assertEqual(Contact.objects.count(), 0)
+        self.assertEqual(Platform.objects.count(), 0)
+
+    def test_anonym_post_med_valt_kontakt_och_plattforms_id_skriver_inget(self):
+        kontakt = make_contact(name="Befintlig")
+        plattform = make_platform(name="Befintlig plattform")
+        data = {
+            **self.post,
+            "selected_contact_id": kontakt.pk,
+            "selected_platform_id": plattform.pk,
+        }
+        response = self.client.post(self.url, data)
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(Transaction.objects.count(), 0)
+
+    def test_inloggad_post_mot_axe_detail_skapar_transaktion(self):
+        self.client.force_login(self.user)
+        response = self.client.post(self.url, self.post)
+        self.assertRedirects(response, self.url, fetch_redirect_response=False)
+        transaktion = Transaction.objects.get(axe=self.axe)
+        self.assertEqual(transaktion.price, Decimal("150.00"))
+        self.assertEqual(transaktion.contact.name, "Angripare")
+        self.assertEqual(transaktion.platform.name, "Angriparplattform")
+
+    def test_modalen_renderas_bara_for_inloggade(self):
+        anonym = self.client.get(self.url)
+        self.assertEqual(anonym.status_code, 200)
+        # Skriptet nämner id:na som strängar, så prova själva elementen
+        self.assertNotContains(anonym, 'id="addTransactionModal"')
+        self.assertNotContains(anonym, 'id="addTransactionForm"')
+        self.assertNotContains(anonym, 'name="contact_name"')
+        self.assertNotContains(anonym, 'name="platform_search"')
+        self.client.force_login(self.user)
+        inloggad = self.client.get(self.url)
+        self.assertContains(inloggad, 'id="addTransactionModal"')
+        self.assertContains(inloggad, 'id="addTransactionForm"')
