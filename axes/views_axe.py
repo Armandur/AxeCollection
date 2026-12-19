@@ -2,6 +2,7 @@ from django.shortcuts import render, get_object_or_404, redirect
 from django.urls import reverse
 from django.contrib.auth.decorators import login_required
 from .decorators import ajax_login_required
+from .visibility import redact_transactions, visible_kinds
 from .models import (
     Axe,
     AxeImage,
@@ -138,10 +139,14 @@ def move_images_to_unlinked_folder(axe_images, delete_images=False):
 
 
 def axe_list(request):
+    visible = visible_kinds(request)
+
     # Hämta filter från URL-parametrar
     status_filter = request.GET.get("status", "")
     manufacturer_filter = request.GET.get("manufacturer", "")
-    platform_filter = request.GET.get("platform", "")
+    # Plattformsfiltret ger bara svar när plattformar är synliga. Annars kan
+    # en anonym besökare läsa ut vilka yxor som hör till en plattform.
+    platform_filter = request.GET.get("platform", "") if visible.platforms else ""
     measurements_filter = request.GET.get("measurements", "")
 
     # Starta med alla yxor
@@ -236,7 +241,11 @@ def axe_list(request):
     manufacturers = sort_hierarchically(all_manufacturers)
 
     # Hämta alla plattformar för filter-dropdown
-    platforms = Platform.objects.all().order_by("name")
+    platforms = (
+        Platform.objects.all().order_by("name")
+        if visible.platforms
+        else Platform.objects.none()
+    )
 
     # Statistik för filtrerade yxor
     filtered_axe_ids = list(axes.values_list("id", flat=True))
@@ -268,6 +277,10 @@ def axe_list(request):
     total_profit_with_shipping = (total_sale_value + total_sale_shipping) - (
         total_buy_value + total_buy_shipping
     )
+    if not visible.prices:
+        total_buy_value = total_sale_value = 0
+        total_buy_shipping = total_sale_shipping = 0
+        total_profit = total_profit_with_shipping = 0
 
     # Hitta sålda yxor bland filtrerade yxor (de som har minst en SÄLJ-transaktion)
     sold_axe_ids = set(
@@ -288,11 +301,18 @@ def axe_list(request):
     else:
         default_page_length = int(settings.default_axes_rows_public)
 
+    # Sorteringsvärdet för ekonomikolumnen räknas här och ligger kvar som 0
+    # när priser är dolda. Transaktionerna rensas efter att värdet räknats.
+    axe_rows = list(axes)
+    for axe in axe_rows:
+        axe.sort_value = axe.net_value if visible.prices else 0
+        redact_transactions(axe.transactions.all(), visible)
+
     return render(
         request,
         "axes/axe_list.html",
         {
-            "axes": axes,
+            "axes": axe_rows,
             "manufacturers": manufacturers,
             "platforms": platforms,
             "status_filter": status_filter,
@@ -427,6 +447,7 @@ def axe_detail(request, pk):
         ),
         pk=pk,
     )
+    visible = visible_kinds(request)
     # Hämta transaktioner för denna yxa
     transactions = (
         Transaction.objects.filter(axe=axe)
@@ -452,6 +473,9 @@ def axe_detail(request, pk):
     total_investment = total_cost + total_shipping_cost
     total_income = total_revenue + total_shipping_revenue
     profit_loss = total_income - total_investment
+    if not visible.prices:
+        total_cost = total_shipping_cost = total_revenue = 0
+        total_shipping_revenue = total_investment = total_income = profit_loss = 0
     if request.method == "POST" and "addTransactionForm" in request.POST.get(
         "form_id", "addTransactionForm"
     ):
@@ -540,9 +564,22 @@ def axe_detail(request, pk):
 
     comment_settings = Settings.get_settings()
 
+    # Mallen får transaktionerna utan uppgifter som besökaren inte får se.
+    # Formuläret ovan använder frågan, inte den här listan.
+    transactions = redact_transactions(list(transactions), visible)
+    # Rutan för att ta bort yxan hör bara till inloggade. Kontaktnamnet i den
+    # hämtas här och inte i mallen, så anonyma aldrig får det.
+    delete_axe_info = None
+    if request.user.is_authenticated and axe.is_latest:
+        first_transaction = axe.transactions.select_related("contact").first()
+        delete_axe_info = {
+            "contact": first_transaction.contact if first_transaction else None
+        }
+
     context = {
         "axe": axe,
         "transactions": transactions,
+        "delete_axe_info": delete_axe_info,
         "axe_stamps": stamp_images,  # Använd stamp_images istället för axe_image_stamps
         "total_cost": total_cost,
         "total_shipping_cost": total_shipping_cost,
@@ -1262,6 +1299,11 @@ def axe_gallery(request, pk=None):
         total_investment = total_cost + total_shipping_cost
         total_income = total_revenue + total_shipping_revenue
         profit_loss = total_income - total_investment
+        visible = visible_kinds(request)
+        if not visible.prices:
+            total_cost = total_shipping_cost = total_revenue = 0
+            total_shipping_revenue = total_investment = total_income = profit_loss = 0
+        transactions = redact_transactions(list(transactions), visible)
         context = {
             "current_axe": current_axe,
             "prev_axe": prev_axe,
@@ -1585,6 +1627,7 @@ def update_measurement(request, pk, measurement_id):
 
 def statistics_dashboard(request):
     """Dedikerad statistik-sida för hela samlingen"""
+    visible = visible_kinds(request)
 
     # Grundläggande statistik
     total_axes = Axe.objects.count()
@@ -1791,7 +1834,31 @@ def statistics_dashboard(request):
     )[:5]
     latest_axes = Axe.objects.all().order_by("-id")[:5]
 
+    # Ta bort det besökaren inte får se innan datan når mallen. Ordningen är
+    # satt av de ofiltrerade frågorna ovan, så inget annat ändras.
+    if not visible.prices:
+        total_buy_value = total_sale_value = 0
+        total_buy_shipping = total_sale_shipping = 0
+        total_profit = total_profit_with_shipping = 0
+        avg_price_per_axe = avg_profit_per_axe = 0
+        most_expensive_buys = most_expensive_sales = []
+        cheapest_buys = cheapest_sales = []
+        financial_labels, buy_values, sale_values = [], [], []
+    if not visible.platforms:
+        top_platforms = []
+    if not request.user.is_authenticated:
+        # Kontaktstatistiken är bara till för inloggade, oavsett flagga.
+        total_contacts = naj_members = naj_percentage = 0
+        top_contacts = []
+    most_expensive_buys = redact_transactions(list(most_expensive_buys), visible)
+    most_expensive_sales = redact_transactions(list(most_expensive_sales), visible)
+    cheapest_buys = redact_transactions(list(cheapest_buys), visible)
+    cheapest_sales = redact_transactions(list(cheapest_sales), visible)
+    latest_purchases = redact_transactions(list(latest_purchases), visible)
+    latest_sales = redact_transactions(list(latest_sales), visible)
+
     context = {
+        "can_see_prices": visible.prices,
         # Grundläggande statistik
         "total_axes": total_axes,
         "total_manufacturers": total_manufacturers,

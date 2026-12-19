@@ -1012,8 +1012,8 @@ document.addEventListener('DOMContentLoaded', function() {
     </div>
 </div>
 
-<!-- Modal för att ta bort yxa -->
-{% if axe.is_latest %}
+<!-- Modal för att ta bort yxa. Vyn skickar delete_axe_info bara till inloggade. -->
+{% if delete_axe_info %}
 <div class="modal fade" id="deleteAxeModal" tabindex="-1" aria-labelledby="deleteAxeModalLabel" aria-hidden="true">
     <div class="modal-dialog">
         <div class="modal-content">
@@ -1029,8 +1029,8 @@ document.addEventListener('DOMContentLoaded', function() {
                         ID: {{ axe.id }} | 
                         Bilder: {{ axe.images.count }} | 
                         Transaktioner: {{ axe.transactions.count }} |
-                        {% if axe.transactions.first.contact %}
-                            Kontakt: {{ axe.transactions.first.contact.name }}
+                        {% if delete_axe_info.contact %}
+                            Kontakt: {{ delete_axe_info.contact.name }}
                         {% else %}
                             Kontakt: Ingen
                         {% endif %}
@@ -1063,8 +1063,8 @@ document.addEventListener('DOMContentLoaded', function() {
                             Ta bort kopplade transaktioner ({{ axe.transactions.count }})
                         </label>
                     </div>
-                    {% if axe.transactions.first.contact %}
-                        {% with contact=axe.transactions.first.contact %}
+                    {% if delete_axe_info.contact %}
+                        {% with contact=delete_axe_info.contact %}
                             {% if contact.unique_axes_count == 1 %}
                                 <div class="form-check mb-3">
                                     <input class="form-check-input" type="checkbox" id="deleteContact" name="delete_contact">

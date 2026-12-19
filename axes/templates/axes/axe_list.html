@@ -393,7 +393,7 @@
                     {% endif %}
                 </td>
                 <td>{{ axe.comment|default:"" }}</td>
-                <td data-order="{{ axe.net_value|default:0 }}">
+                <td data-order="{{ axe.sort_value|default:0 }}">
                     {% for trans in axe.transactions.all %}
                         <span class="badge {% if trans.type == 'KÖP' %}bg-danger{% else %}bg-success{% endif %}">
                             <i class="bi {% if trans.type == 'KÖP' %}bi-arrow-down-circle{% else %}bi-arrow-up-circle{% endif %} me-1"></i>

@@ -659,7 +659,7 @@
                                         {{ transaction.axe.model|default:"Okänd modell" }}
                                     </a>
                                 </div>
-                                <span class="badge bg-success">{{ transaction.price }} kr</span>
+                                {% if can_see_prices %}<span class="badge bg-success">{{ transaction.price }} kr</span>{% endif %}
                             </div>
                         {% endfor %}
                     </div>
@@ -689,7 +689,7 @@
                                         {{ transaction.axe.model|default:"Okänd modell" }}
                                     </a>
                                 </div>
-                                <span class="badge bg-danger">{{ transaction.price }} kr</span>
+                                {% if can_see_prices %}<span class="badge bg-danger">{{ transaction.price }} kr</span>{% endif %}
                             </div>
                         {% endfor %}
                     </div>
@@ -811,6 +811,7 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     });
     
+    {% if can_see_prices %}
     // Ekonomisk stapeldiagram
     const financialCtx = document.getElementById('financialOverTimeChart').getContext('2d');
     
@@ -876,6 +877,7 @@ document.addEventListener('DOMContentLoaded', function() {
             }
         }
     });
+    {% endif %}
 });
 
 // Staplat stapeldiagram för mest aktiva månader

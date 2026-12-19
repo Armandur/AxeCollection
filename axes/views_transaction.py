@@ -4,14 +4,19 @@ from django.db.models import Sum
 from django.views.decorators.http import require_http_methods
 from .decorators import ajax_login_required
 from .models import Transaction, Contact, Platform
+from .visibility import redact_transactions, visible_kinds
 
 
 def transaction_list(request):
     """Visa alla transaktioner i systemet"""
-    # Hämta filter från URL-parametrar
+    visible = visible_kinds(request)
+
+    # Hämta filter från URL-parametrar. Plattforms- och kontaktfiltren gäller
+    # bara när uppgiften är synlig, annars kan en anonym besökare läsa ut
+    # vilka transaktioner som hör till en plattform eller har en kontakt.
     type_filter = request.GET.get("type", "")
-    platform_filter = request.GET.get("platform", "")
-    contact_filter = request.GET.get("contact", "")
+    platform_filter = request.GET.get("platform", "") if visible.platforms else ""
+    contact_filter = request.GET.get("contact", "") if visible.contacts else ""
 
     # Starta med alla transaktioner
     transactions = (
@@ -45,11 +50,17 @@ def transaction_list(request):
         or 0
     )
     total_profit = total_sale_value - total_buy_value
+    if not visible.prices:
+        total_buy_value = total_sale_value = total_profit = 0
 
     # Hämta data för filter-dropdowns
     from .models import Platform
 
-    platforms = Platform.objects.all().order_by("name")
+    platforms = (
+        Platform.objects.all().order_by("name")
+        if visible.platforms
+        else Platform.objects.none()
+    )
 
     # Hämta inställningar för DataTables
     from .models import Settings
@@ -60,8 +71,13 @@ def transaction_list(request):
     else:
         default_page_length = int(settings.default_transactions_rows_public)
 
+    filtered_count = transactions.count()
+    transactions = redact_transactions(list(transactions), visible)
+
     context = {
         "transactions": transactions,
+        "show_platform_filter": visible.platforms,
+        "show_contact_filter": visible.contacts,
         "platforms": platforms,
         "type_filter": type_filter,
         "platform_filter": platform_filter,
@@ -71,7 +87,7 @@ def transaction_list(request):
         "total_buy_value": total_buy_value,
         "total_sale_value": total_sale_value,
         "total_profit": total_profit,
-        "filtered_count": transactions.count(),
+        "filtered_count": filtered_count,
         "default_page_length": default_page_length,
     }
     return render(request, "axes/transaction_list.html", context)

@@ -30,7 +30,9 @@ from axes.tests.factories import (
 # Routes som anonyma besökare ska nå. Nyckeln är "modul.vy". Allt annat
 # kräver inloggning och ska ge omdirigering till /login/ eller 401/403.
 PUBLIC_VIEWS = {
-    # Katalogen: yxor, tillverkare, stämplar, statistik
+    # Katalogen: yxor, tillverkare, stämplar, statistik. axe_list, axe_detail
+    # och statistics_dashboard döljer pris-, kontakt- och plattformsdata i vyn
+    # (axes/visibility.py), se axes/tests/test_public_flags.py.
     "views_axe.axe_list",
     "views_axe.axe_detail",
     "views_axe.axe_image_detail",
@@ -46,7 +48,10 @@ PUBLIC_VIEWS = {
     "views_stamp.stamp_symbols_api",
     # Sökning som själv filtrerar efter publika inställningar
     "views.global_search",
-    # Transaktionslistan döljer priser, kontakter och plattformar i mallen
+    # Transaktionslistan är publik. Vyn tar själv bort priser, kontakter och
+    # plattformar (och ignorerar plattforms- och kontaktfiltren) för anonyma
+    # när flaggan är av, via axes/visibility.py. Route-walk fångar inte det,
+    # så axes/tests/test_public_flags.py anropar routen med flaggorna av/på.
     "views_transaction.transaction_list",
     # Inloggning, utloggning och besökarkommentarer (modereras)
     "views.view",

@@ -4,6 +4,7 @@ from django.urls import reverse
 from django.views.decorators.http import require_http_methods
 from django.contrib.auth.decorators import login_required
 from .decorators import ajax_login_required
+from .visibility import redact_transactions, visible_kinds
 from django.utils import timezone
 from django.contrib import messages
 from .models import (
@@ -87,6 +88,7 @@ def get_available_parents(current_manufacturer=None):
 
 
 def manufacturer_list(request):
+    visible = visible_kinds(request)
     # Hämta alla tillverkare och sortera dem hierarkiskt
     all_manufacturers = list(Manufacturer.objects.all())
 
@@ -182,6 +184,9 @@ def manufacturer_list(request):
         m.total_sale_value_incl_sub = sale_values_rolled.get(m.id, Decimal("0"))
         m.net_value_incl_sub = m.total_sale_value_incl_sub - m.total_buy_value_incl_sub
         m.is_sub = m.parent_id is not None
+        if not visible.prices:
+            m.total_buy_value_incl_sub = m.total_sale_value_incl_sub = Decimal("0")
+            m.net_value_incl_sub = Decimal("0")
 
     # Ta bort all tilldelning av statistikfält, använd properties direkt i template/context
     total_manufacturers = len(manufacturers)
@@ -612,11 +617,21 @@ def manufacturer_detail(request, pk):
         .select_related("axe", "contact", "platform")
         .order_by("-transaction_date")
     )
-    # Unika kontakter
+    # Unika kontakter. Listan visas bara för inloggade, så anonyma får aldrig
+    # kontakterna i datan.
     unique_contacts = set()
-    for transaction in transactions:
-        if transaction.contact:
-            unique_contacts.add(transaction.contact)
+    if request.user.is_authenticated:
+        for transaction in transactions:
+            if transaction.contact:
+                unique_contacts.add(transaction.contact)
+    # Ta bort det besökaren inte får se innan datan når mallen.
+    visible = visible_kinds(request)
+    if not visible.prices:
+        total_buy_value = total_sale_value = total_profit = 0
+        average_profit_per_axe = 0
+        total_buy_value_including_sub = total_sale_value_including_sub = 0
+        total_profit_including_sub = 0
+    transactions = redact_transactions(list(transactions), visible)
 
     # Skapa breadcrumbs som visar hierarki
     breadcrumbs = [
