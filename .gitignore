@@ -236,3 +236,7 @@ Desktop.ini
 # --- Test/coverage ---
 # axes/migrations/
 currency_cache.json
+
+# --- Persondata: CSV-underlag får aldrig spåras (TASK-4912) ---
+/axes/management/csv_data/
+/axes/management/csv_data_backup/

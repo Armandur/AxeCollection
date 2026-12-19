@@ -50,10 +50,11 @@ if [ ! -f "/app/data/db.sqlite3" ]; then
             echo "⚠️  No superuser created. Set DJANGO_SUPERUSER_* environment variables to create one automatically."
         fi
         
-        # Import CSV data if available
-        if [ -f "/app/axes/management/csv_data/Yxa.csv" ]; then
-            echo "📥 Importing CSV data..."
-            python manage.py import_csv
+        # Importera CSV bara om CSV_IMPORT_DIR pekar på en mapp med Yxa.csv.
+        # Inga CSV-filer följer med imagen, så utan variabeln hoppas importen över.
+        if [ -n "$CSV_IMPORT_DIR" ] && [ -f "$CSV_IMPORT_DIR/Yxa.csv" ]; then
+            echo "📥 Importing CSV data from $CSV_IMPORT_DIR..."
+            python manage.py import_csv "$CSV_IMPORT_DIR"
         fi
     fi
     

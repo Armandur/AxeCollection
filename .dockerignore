@@ -70,3 +70,7 @@ exported_csv/
 # Docker
 Dockerfile
 .dockerignore 
+
+# Persondata (kontakter) - ska aldrig in i imagen
+axes/management/csv_data/
+axes/management/csv_data_backup/

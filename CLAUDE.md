@@ -95,8 +95,13 @@ black . && flake8                   # formatering + linting
 ```
 
 Management-kommandon av intresse: `generate_test_data`, `reset_to_test_data`,
-`backup_database`, `restore_backup`, `import_csv`/`export_csv`,
+`backup_database`, `restore_backup`, `import_csv <mapp>`/`export_csv`,
 `init_stamp_symbols`, `update_hosts`, `regenerate_webp`.
+
+Inga CSV-underlag med persondata får spåras i git eller följa med imagen
+(`axes/management/csv_data*/` står i `.gitignore` och `.dockerignore`).
+`start.sh` importerar bara om `CSV_IMPORT_DIR` pekar på en mapp med `Yxa.csv`,
+och bara när databasen saknas och `DEMO_MODE` är av. Demo använder `generate_test_data`.
 
 ## Konventioner (från .cursorrules)
 
